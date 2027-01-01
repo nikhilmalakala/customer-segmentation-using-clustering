@@ -429,7 +429,8 @@ if line_norm > 0:
     ]
     optimal_k_suggested = int(k_range[np.argmax(distances)])
 else:
-    optimal_k_suggested = 3
+    # Single-point k range (very small dataset): stay within the slider bounds
+    optimal_k_suggested = min(3, max_k)
 
 col_elbow, col_distrib = st.columns([1, 1])
 

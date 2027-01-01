@@ -1,75 +1,103 @@
 # Customer Segmentation Analytics Using Clustering
 
-An end-to-end, enterprise-ready Machine Learning web application built with Python and Streamlit that performs customer segmentation using K-Means clustering across arbitrary business datasets.
+A Streamlit web application that segments customers with K-Means clustering. It works on arbitrary business datasets — upload a CSV or Excel file (or pick a bundled sample), and the app inspects data quality, helps you choose features, suggests a cluster count with the elbow method, and visualizes and exports the resulting segments. No column names are hardcoded, so the same app adapts to retail, showroom, e-commerce, and similar customer data.
 
-## Key Highlights
+## Features
 
-- **Universal Dataset Support**: Accepts any CSV (`.csv`) or Excel (`.xlsx`, `.xls`) customer dataset without hardcoded column names (e.g. retail malls, bike/car showrooms, supermarkets, e-commerce, electronics, apparel).
-- **Dynamic Dataset Inspection**: Automatically extracts dataset dimensions, attribute types, non-null counts, missing value rates, unique counts, and duplicate rows.
-- **Intelligent Identifier Detection**: Uses pattern recognition and statistical heuristics (e.g. `CustomerID`, `Order_ID`, high-uniqueness tokens, sequential indices) to flag and exclude identifiers from default clustering.
-- **Categorical Data Handling**: Identifies categorical features, explains non-numeric constraints for Euclidean distance clustering, and offers optional one-hot encoding for suitable low-cardinality attributes.
-- **Data Preprocessing Pipeline**: Automatically deduplicates data, applies median imputation for missing numerical values, and standardizes variables using `StandardScaler`.
-- **Dynamic Feature Selection**: Automatically populates checkboxes/multiselect with actual column names from the uploaded dataset.
-- **Elbow Method & Optimization**: Computes K-Means inertia across $k \in [2, 10]$ and detects the optimal elbow using geometric perpendicular distance to guide cluster count selection.
-- **K-Means Clustering**: Fits `KMeans(n_clusters=k, random_state=42, n_init=10)` and assigns cluster labels to every usable customer record.
-- **Modern Analytical Dashboard**:
-  - **KPI Metrics Cards**: Total Records, Attributes, Numerical Count, Categorical Count, Missing Values, Duplicates.
-  - **Dataset Overview & Column Quality Breakdown**: Full preview and column-level quality matrix.
-  - **Elbow Method Curve & Cluster Distribution Bar Chart**: Side-by-side analytical graphs with exact customer counts and percentage annotations.
-  - **2D Customer Segmentation Visualization**: Direct 2D feature scatter plot (for 2 features) or 2D PCA projection (for $>2$ features) displaying cluster separation, variance explained, and cluster centroids.
-  - **Cluster Summary & Profiles**: Table presenting mean behavioral values and demographics per cluster segment.
-  - **Segmented Dataset Export**: Instant preview and one-click CSV download containing original data plus assigned cluster labels.
+- **Flexible dataset input** — upload `.csv`, `.xlsx`, or `.xls`, or explore one of the three bundled sample datasets (retail mall, bike showroom, e-commerce) plus an Excel version of the retail data.
+- **Dataset inspection** — KPI cards for total records, attributes, numerical/categorical column counts, missing values, and duplicate rows, plus a preview and a per-column quality table (data type, non-null count, missing %, unique values, detected role).
+- **Identifier detection** — columns that look like IDs (name patterns such as `CustomerID`/`Order_ID`, sequential integer indices, or near-unique strings) are flagged and excluded from the default clustering features so they don't distort the segments.
+- **Feature selection** — numerical features are chosen from the actual columns in your file; low-cardinality categorical columns (≤ 15 unique values) can optionally be one-hot encoded into the feature matrix.
+- **Preprocessing pipeline** — duplicate rows are dropped, missing numerical values are filled with the column median, and features are standardized with `StandardScaler` before clustering.
+- **Elbow method** — inertia is computed for k = 2…10 (capped by dataset size) and an elbow is suggested using the geometric point-to-line distance; you can override k with a slider.
+- **K-Means clustering** — `KMeans(n_clusters=k, random_state=42, n_init=10)` assigns a cluster label to every record in the cleaned dataset.
+- **Visualizations** — elbow curve, cluster distribution bar chart with counts/percentages, and a 2D scatter plot (direct feature plot for exactly two numerical features, otherwise a PCA projection showing variance explained), with cluster centroids marked.
+- **Cluster profiles** — per-cluster customer count, percentage, and average value of each selected numerical feature.
+- **Export** — download the cleaned dataset with its assigned `Cluster` column as `segmented_customer_dataset.csv`.
+
+## Tech Stack
+
+| Area | Technology |
+| --- | --- |
+| Language | Python 3.10+ |
+| Web UI | Streamlit |
+| Data handling | pandas, NumPy, openpyxl (`.xlsx`), xlrd (`.xls`) |
+| Machine learning | scikit-learn (`KMeans`, `StandardScaler`, `PCA`) |
+| Charts | Matplotlib, Seaborn |
+
+## How It Works
+
+1. **Load** — the uploaded/sample file is read into a pandas DataFrame and validated as non-empty.
+2. **Inspect** — column types, missing values, duplicates, and identifier-like columns are detected and summarized.
+3. **Select features** — numerical columns (identifiers excluded by default) and optionally one-hot encoded categorical columns form the feature matrix; at least two features are required.
+4. **Preprocess** — duplicates are removed, missing numerical values are median-imputed, and features are standardized so no single large-scale column dominates the distance calculation.
+5. **Choose k** — the elbow method over k = 2…10 suggests a cluster count; the user can adjust it.
+6. **Cluster & visualize** — K-Means labels each record; results are shown as a distribution chart, a 2D scatter/PCA plot, and a cluster-profile table.
+7. **Export** — the segmented dataset is downloadable as CSV.
 
 ## Project Structure
 
 ```text
-├── app.py                            # Main Streamlit web application
-├── requirements.txt                  # Application dependencies
+├── app.py                            # Main Streamlit application (UI + clustering pipeline)
+├── requirements.txt                  # Python dependencies
 ├── README.md                         # Project documentation
 └── sample_data/
-    ├── sample_customers.csv          # Retail mall customer dataset (Age, Income, Spending)
-    ├── sample_customers.xlsx         # Retail mall customer dataset (Excel format)
-    ├── sample_bike_showroom.csv      # Bike showroom dataset (Models, Prices, Service, Visits)
-    └── sample_ecommerce_store.csv    # E-commerce dataset (Orders, Amounts, Visits, Recency)
+    ├── sample_customers.csv          # Retail mall customers (Age, AnnualIncome, SpendingScore)
+    ├── sample_customers.xlsx         # Retail mall customers (Excel format)
+    ├── sample_bike_showroom.csv      # Bike showroom (Bike_Model, Bike_Price, Service_Count, Purchase_Value, Visit_Count)
+    └── sample_ecommerce_store.csv    # E-commerce (Orders, TotalAmount, AverageOrder, WebsiteVisits, DaysSinceLastPurchase)
 ```
 
 ## Getting Started
 
-### 1. Prerequisites
+### Prerequisites
 
-- Python 3.10+ installed
+- Python 3.10 or newer
 
-### 2. Installation
+### Installation
 
-1. Create and activate a virtual environment:
-   ```bash
-   python -m venv .venv
-   # On Windows:
-   .\.venv\Scripts\activate
-   # On macOS/Linux:
-   source .venv/bin/activate
-   ```
+```bash
+git clone https://github.com/nikhilmalakala/customer-segmentation-using-clustering.git
+cd customer-segmentation-using-clustering
 
-2. Install dependencies:
-   ```bash
-   pip install -r requirements.txt
-   ```
+python -m venv .venv
+# Windows:
+.\.venv\Scripts\activate
+# macOS/Linux:
+source .venv/bin/activate
 
-### 3. Running the Application
+pip install -r requirements.txt
+```
 
-Start the Streamlit application:
+### Running the Application
+
 ```bash
 streamlit run app.py
 ```
 
-The application will automatically open in your default browser at:
-```text
-http://localhost:8501
-```
+Then open <http://localhost:8501> in your browser (Streamlit usually opens it automatically). Upload your own CSV/Excel dataset or choose a sample dataset from the dropdown to see the full pipeline immediately.
 
-### 4. Testing with Sample Data
+## Screenshots / Demo
 
-You can upload your own business CSV/Excel file or choose from any of the built-in business datasets via the dropdown:
-- **Retail Mall Customers**: Demonstrates consumer spending and income segmentation.
-- **Bike Showroom Customers**: Demonstrates showroom pricing, service count, visit volume, and bike model categorical encoding.
-- **E-Commerce Store Customers**: Demonstrates transaction value, order volume, visit counts, and purchase recency.
+<!-- TODO: add screenshots here, e.g. docs/dashboard.png showing the KPI cards,
+     elbow curve, and PCA scatter plot using the Retail Mall sample dataset. -->
+_Screenshots to be added. To try the demo now, run the app and select a sample dataset from the dropdown._
+
+## Limitations & Future Improvements
+
+- K-Means assumes roughly spherical, similarly sized clusters; other algorithms (DBSCAN, Gaussian mixtures, hierarchical clustering) could suit non-spherical segments better.
+- The elbow suggestion is a heuristic — it is shown as guidance, and the final k is left to the user.
+- A numerical column that is entirely missing cannot be median-imputed; such columns should be dropped before upload.
+- Possible next steps: silhouette score for validating k, named segment personas generated from cluster profiles, and tests around the identifier-detection heuristics.
+
+## Key Learnings
+
+- Why feature scaling matters before distance-based clustering, and how unscaled income/price columns can dominate segments.
+- Handling messy real-world inputs generically: identifier columns, missing values, duplicates, and categorical features.
+- Using the elbow method and PCA to make clustering results interpretable in a dashboard.
+- Building an interactive data app end to end with Streamlit.
+
+## Author
+
+**Nikhil Malakala** — CSE student
+GitHub: [@nikhilmalakala](https://github.com/nikhilmalakala)
